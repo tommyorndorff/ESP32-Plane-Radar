@@ -646,12 +646,20 @@ bool rebuildBackgroundSprite() {
 }
 
 void blitBackgroundAndAircraft() {
-  tft.startWrite();
   if (s_bg_ready) {
-    s_bg.pushSprite(0, 0);
+    // Compose aircraft onto the background sprite in RAM so the display
+    // receives one complete frame in a single SPI transaction — no flash.
+    { const DrawScope scope(s_bg); drawAircraft(); }
+    tft.startWrite();
+    s_bg.pushSprite(0, radar::kDisplayOffsetY);
+    tft.endWrite();
+    // Restore sprite to clean grid state ready for the next frame.
+    drawStaticGrid(s_bg);
+  } else {
+    tft.startWrite();
+    drawAircraft();
+    tft.endWrite();
   }
-  drawAircraft();
-  tft.endWrite();
   tft.setTextDatum(textdatum_t::top_left);
 }
 
@@ -662,6 +670,10 @@ void radarDisplayDraw() {
   initLabelMetrics();
 
   if (rebuildBackgroundSprite()) {
+    if (radar::kDisplayOffsetY > 0) {
+      tft.fillRect(0, 0, config::kDisplayWidth, radar::kDisplayOffsetY,
+                   radar::kColorBackground);
+    }
     blitBackgroundAndAircraft();
     return;
   }

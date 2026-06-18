@@ -4,7 +4,14 @@
 
 **3D printed case (STL + assembly):** [MakerWorld](https://makerworld.com/en/models/2872376-esp32-plane-radar-live-ads-b-on-a-round-display#profileId-3207083) · **Firmware:** [Releases](https://github.com/MatixYo/ESP32-Plane-Radar/releases)
 
-Firmware for an **ESP32-C3 Super Mini** and a **1.28″ round GC9A01** display (240×240). Shows a circular **ADS-B radar** around your configured location, with **WiFiManager** for first-time setup.
+Firmware for two boards — pick yours:
+
+| Board | Display | Environment |
+|-------|---------|-------------|
+| **ESP32-C3 Super Mini** | 1.28″ round GC9A01 (240×240) | `supermini` |
+| **ESP32 "Cheap Yellow Display" (CYD)** | 2.8″ ILI9341 (240×320) | `cyd` |
+
+Shows a circular **ADS-B radar** around your configured location, with **WiFiManager** for first-time setup.
 
 ## What it does
 
@@ -13,7 +20,9 @@ Firmware for an **ESP32-C3 Super Mini** and a **1.28″ round GC9A01** display (
 
 After Wi‑Fi is saved, the device reconnects automatically; the radar runs in the main loop with periodic ADS-B updates (~5 s).
 
-## Controls (BOOT, GPIO 9, active LOW)
+## Controls
+
+BOOT button is **GPIO 9** on the Super Mini and **GPIO 0** on the CYD. Both are active LOW.
 
 | Action | Effect |
 |--------|--------|
@@ -117,7 +126,9 @@ src/
   services/
 ```
 
-## Wiring (GC9A01 ↔ ESP32-C3 Super Mini)
+## Wiring
+
+### GC9A01 ↔ ESP32-C3 Super Mini (`supermini`)
 
 | Display | ESP32-C3 |
 |---------|----------|
@@ -130,37 +141,70 @@ src/
 | SCL (SCLK) | GPIO **4** |
 | BOOT (user) | GPIO **9** |
 
+### ILI9341 ↔ CYD (`cyd`)
+
+The CYD is a self-contained module — display and ESP32 are on the same board. No wiring required. For reference:
+
+| Signal | GPIO |
+|--------|------|
+| TFT MOSI | **13** |
+| TFT SCLK | **14** |
+| TFT CS | **15** |
+| TFT DC | **2** |
+| TFT RST | N/C (tied to EN) |
+| TFT backlight | **21** (active HIGH) |
+| BOOT button | **0** |
+
 ## Build
 
+### Super Mini (`supermini`)
+
 ```bash
-pio run -t upload
-pio device monitor
+pio run -t upload -e supermini
+pio device monitor -e supermini
 ```
 
-- PlatformIO env: **`supermini`**
-- Serial: **115200** baud
-- USB CDC on boot enabled in `platformio.ini` for the Super Mini
+Serial: **115200** baud. The Super Mini uses native USB CDC — no driver needed.
 
-### Web-flashable release image
+### CYD (`cyd`)
+
+```bash
+pio run -t upload -e cyd
+pio device monitor -e cyd
+```
+
+Serial: **115200** baud. The CYD uses a USB-to-serial chip (CP2102 or CH340); install the driver if your OS doesn't detect the port automatically.
+
+If the board doesn't enter flash mode automatically, hold **BOOT**, tap **RESET**, release **BOOT**, then run the upload command.
+
+**First-boot tweaks** (only if something looks wrong):
+
+| Symptom | Fix |
+|---------|-----|
+| Backlight stays off | Change `HIGH` → `LOW` in `src/hardware/display.cpp` (`#ifdef CYD_BUILD` block) |
+| Colors wrong (blue/red swapped) | Set `kDisplayRgbOrder = true` in `include/config.h` (`#ifdef CYD_BUILD` block) |
+| Screen upside-down | Change `tft.setRotation(0)` → `tft.setRotation(2)` in `src/hardware/display.cpp` |
+
+### Web-flashable image
 
 Single `.bin` for [esptool-js](https://espressif.github.io/esptool-js/) and similar tools (ESP32-C3, 4 MB, flash at **0x0**):
 
 ```bash
+# Super Mini
+pio run -e supermini && pio run -t merge -e supermini
+# output: .pio/build/supermini/firmware-merged.bin
+
+# CYD
+pio run -e cyd && pio run -t merge -e cyd
+# output: .pio/build/cyd/firmware-merged.bin
+```
+
+Or use the helper script (Super Mini only):
+
+```bash
 chmod +x scripts/merge-firmware.sh   # once
-./scripts/merge-firmware.sh
-```
-
-Writes `release/plane-radar-merged.bin`. Skip rebuild if firmware is already built:
-
-```bash
-./scripts/merge-firmware.sh --no-build
-```
-
-Or via PlatformIO only (output: `.pio/build/supermini/firmware-merged.bin`):
-
-```bash
-pio run -e supermini
-pio run -t merge -e supermini
+./scripts/merge-firmware.sh          # build + merge
+./scripts/merge-firmware.sh --no-build  # merge only
 ```
 
 Put the board in download mode (hold **BOOT**, tap **RESET**), then flash with Chrome/Edge over USB.

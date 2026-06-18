@@ -23,26 +23,44 @@ constexpr unsigned long kWifiDownGraceMs = 4000;
 /** Minimum interval between background reconnect tries. */
 constexpr unsigned long kWifiReconnectIntervalMs = 15000;
 
+#ifdef CYD_BUILD
+// --- BOOT button (CYD esp32dev, active LOW) ---
+constexpr gpio_num_t kBootPin = GPIO_NUM_0;
+#else
 // --- BOOT button (ESP32-C3 Super Mini, active LOW) ---
 constexpr gpio_num_t kBootPin = GPIO_NUM_9;
+#endif
 constexpr unsigned long kBootResetHoldMs = 3000UL;
 /** Ignore BOOT taps shorter than this (debounce). */
 constexpr unsigned long kBootTapMinMs = 40UL;
 
+#ifdef CYD_BUILD
+// --- Display: ILI9341 2.8" portrait 240×320 (SPI, HSPI = SPI2_HOST) ---
+constexpr gpio_num_t kDisplayPinRst  = GPIO_NUM_NC;   // RST tied to EN on board
+constexpr gpio_num_t kDisplayPinCs   = GPIO_NUM_15;
+constexpr gpio_num_t kDisplayPinDc   = GPIO_NUM_2;
+constexpr gpio_num_t kDisplayPinMosi = GPIO_NUM_13;
+constexpr gpio_num_t kDisplayPinSclk = GPIO_NUM_14;
+constexpr gpio_num_t kDisplayPinBl   = GPIO_NUM_21;   // backlight, active HIGH
+constexpr int kDisplayWidth  = 240;
+constexpr int kDisplayHeight = 320;
+constexpr uint32_t kDisplaySpiWriteHz = 40000000;
+constexpr bool kDisplayInvert   = false;
+constexpr bool kDisplayRgbOrder = false;
+#else
 // --- Display: GC9A01 1.28" round 240×240 (SPI) ---
-constexpr gpio_num_t kDisplayPinRst = GPIO_NUM_0;
-constexpr gpio_num_t kDisplayPinCs = GPIO_NUM_1;
-constexpr gpio_num_t kDisplayPinDc = GPIO_NUM_10;
+constexpr gpio_num_t kDisplayPinRst  = GPIO_NUM_0;
+constexpr gpio_num_t kDisplayPinCs   = GPIO_NUM_1;
+constexpr gpio_num_t kDisplayPinDc   = GPIO_NUM_10;
 constexpr gpio_num_t kDisplayPinMosi = GPIO_NUM_3;  // display SDA
 constexpr gpio_num_t kDisplayPinSclk = GPIO_NUM_4;  // display SCL
-
-constexpr int kDisplayWidth = 240;
+constexpr int kDisplayWidth  = 240;
 constexpr int kDisplayHeight = 240;
-
 constexpr uint32_t kDisplaySpiWriteHz = 40000000;
 // GC9A01 modules often need invert + BGR for correct black/green output
-constexpr bool kDisplayInvert = true;
+constexpr bool kDisplayInvert   = true;
 constexpr bool kDisplayRgbOrder = true;
+#endif
 
 // --- Radar center defaults (overridden via WiFi setup portal) ---
 constexpr double kDefaultRadarLat = 52.3676;

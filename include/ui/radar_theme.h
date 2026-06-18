@@ -2,11 +2,18 @@
 
 #include <cstdint>
 
+#include "config.h"
+
 namespace ui::radar {
 
 constexpr int kSize = 240;
 constexpr int kCenterX = kSize / 2;
 constexpr int kCenterY = kSize / 2;
+
+/** Vertical offset (px) of the radar sprite on the display.
+ *  CYD (240×320): 20% of screen height = 64 px, leaving 16 px below.
+ *  supermini (240×240): 0 — display is exactly the radar size. */
+constexpr int kDisplayOffsetY = (config::kDisplayHeight - kSize) * 4 / 5;
 
 /** Outermost grid ring (inside edge labels). */
 constexpr int kGridOuterRadius = 107;
